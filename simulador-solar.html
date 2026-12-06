@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimulaSolar — Simulador de Painéis Solares</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0A1628;
+    --navy-mid: #112240;
+    --navy-light: #1E3A5F;
+    --gold: #F5A623;
+    --gold-light: #FFD06B;
+    --gold-dim: rgba(245,166,35,0.15);
+    --white: #F8F9FA;
+    --grey: #6B7280;
+    --grey-light: #D1D5DB;
+    --sky: #E8F4FD;
+    --green: #10B981;
+    --green-dim: rgba(16,185,129,0.15);
+    --red: #EF4444;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 80px 24px 60px;
+    text-align: center;
+    background: linear-gradient(160deg, #0A1628 0%, #1E3A5F 100%);
+  }
+
+  .hero-sun {
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,166,35,0.35) 0%, rgba(245,166,35,0.05) 60%, transparent 75%);
+    animation: pulse-sun 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-sun {
+    0%,100% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .hero-rays {
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    border: 1px solid rgba(245,166,35,0.2);
+    animation: pulse-sun 4s ease-in-out infinite 0.5s;
+  }
+
+  .logo {
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 span { color: var(--gold); }
+
+  .hero p {
+    font-size: 17px;
+    color: var(--grey-light);
+    max-width: 520px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat strong {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .hero-stat span {
+    font-size: 12px;
+    color: var(--grey);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .app-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  @media (max-width: 820px) {
+    .app-container { grid-template-columns: 1fr; }
+    .summary-panel { order: -1; }
+  }
+
+  /* ── FORM CARD ── */
+  .form-card {
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  /* ── STEPS NAV ── */
+  .steps-nav {
+    display: flex;
+    background: rgba(0,0,0,0.2);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .step-tab {
+    flex: 1;
+    padding: 16px 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    color: var(--grey);
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+    position: relative;
+  }
+
+  .step-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  .step-tab.done {
+    color: var(--green);
+  }
+
+  .step-tab .step-num {
+    display: block;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    margin: 0 auto 4px;
+    line-height: 22px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .step-tab.active .step-num { background: var(--gold); color: var(--navy); }
+  .step-tab.done .step-num { background: var(--green); color: #fff; }
+
+  /* ── STEP CONTENT ── */
+  .step-content {
+    display: none;
+    padding: 32px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .step-content.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .step-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .step-desc {
+    font-size: 14px;
+    color: var(--grey);
+    margin-bottom: 28px;
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .form-group { margin-bottom: 20px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--grey-light);
+    margin-bottom: 7px;
+  }
+
+  label .optional {
+    font-weight: 400;
+    color: var(--grey);
+    font-size: 11px;
+    margin-left: 4px;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  select {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    color: var(--white);
+    transition: border-color 0.2s, background 0.2s;
+    -webkit-appearance: none;
+  }
+
+  input::placeholder { color: rgba(255,255,255,0.25); }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: rgba(245,166,35,0.05);
+  }
+
+  select option { background: var(--navy-mid); color: var(--white); }
+
+  /* toggle switch group */
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .toggle-option {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.2s;
+    user-select: none;
+    color: var(--grey-light);
+    background: rgba(255,255,255,0.04);
+  }
+
+  .toggle-option:hover { border-color: rgba(245,166,35,0.4); }
+
+  .toggle-option.selected {
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .toggle-option.selected-green {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* checkbox style */
+  .check-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--grey-light);
+    transition: all 0.2s;
+  }
+
+  .check-item:hover { border-color: rgba(245,166,35,0.3); }
+  .check-item.checked { border-color: var(--gold); background: var(--gold-dim); color: var(--white); }
+
+  .check-icon {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    border: 2px solid rgba(255,255,255,0.2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+
+  .check-item.checked .check-icon {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+
+  /* ── BILLING TOGGLE ── */
+  .billing-toggle {
+    display: flex;
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+
+  .billing-btn {
+    flex: 1;
+    padding: 9px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--grey);
+  }
+
+  .billing-btn.active {
+    background: var(--navy-light);
+    color: var(--white);
+  }
+
+  .billing-input { display: none; }
+  .billing-input.active { display: block; }
+
+  /* ── NAVIGATION BUTTONS ── */
+  .step-nav {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+    justify-content: flex-end;
+  }
+
+  .btn-back {
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: var(--grey-light);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-back:hover { border-color: rgba(255,255,255,0.25); color: var(--white); }
+
+  .btn-next {
+    padding: 12px 28px;
+    border-radius: 10px;
+    border: none;
+    background: var(--gold);
+    color: var(--navy);
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .btn-next:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  .btn-simulate {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--gold) 0%, #FF8C00 100%);
+    color: var(--navy);
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    margin-top: 28px;
+  }
+
+  .btn-simulate:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,166,35,0.35); }
+
+  /* ── SUMMARY PANEL ── */
+  .summary-panel {
+    position: sticky;
+    top: 24px;
+  }
+
+  .summary-card {
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 28px;
+  }
+
+  .summary-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .sun-icon {
+    width: 36px; height: 36px;
+    background: var(--gold-dim);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .summary-header h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .summary-header p {
+    font-size: 12px;
+    color: var(--grey);
+  }
+
+  /* energy gauge */
+  .gauge-wrap {
+    position: relative;
+    margin: 0 auto 24px;
+    width: 160px; height: 90px;
+    overflow: hidden;
+  }
+
+  .gauge-bg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 12px solid rgba(255,255,255,0.06);
+    clip-path: inset(0 0 50% 0);
+  }
+
+  .gauge-fill {
+    position: absolute;
+    top: 0; left: 0;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 12px solid var(--gold);
+    clip-path: inset(0 0 50% 0);
+    transform-origin: 50% 100%;
+    transform: rotate(0deg);
+    transition: transform 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    filter: drop-shadow(0 0 6px rgba(245,166,35,0.5));
+  }
+
+  .gauge-value {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Outfit', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--gold);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .gauge-label {
+    text-align: center;
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 0.5px;
+    margin-bottom: 20px;
+  }
+
+  /* summary metrics */
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .metric-row:last-of-type { border-bottom: none; }
+
+  .metric-label {
+    font-size: 13px;
+    color: var(--grey);
+  }
+
+  .metric-value {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  .metric-value.highlight { color: var(--gold); }
+  .metric-value.green { color: var(--green); }
+
+  /* ── RESULTS ── */
+  #results { display: none; }
+
+  .results-header {
+    text-align: center;
+    padding: 40px 32px 24px;
+  }
+
+  .results-header h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .results-header p { font-size: 15px; color: var(--grey); }
+
+  .solutions-grid {
+    padding: 0 24px 40px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 720px) {
+    .solutions-grid { grid-template-columns: 1fr; }
+  }
+
+  .solution-card {
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 18px;
+    padding: 24px;
+    transition: transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .solution-card:hover { transform: translateY(-4px); }
+
+  .solution-card.recommended {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(245,166,35,0.08) 0%, var(--navy-mid) 60%);
+  }
+
+  .rec-badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .solution-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .solution-type {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--grey);
+    margin-bottom: 4px;
+  }
+
+  .solution-name {
+    font-family: 'Outfit', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .solution-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+  }
+
+  .solution-stat:last-of-type { border-bottom: none; }
+  .solution-stat-val {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  .solution-stat-val.green { color: var(--green); }
+
+  /* smart messages */
+  .smart-messages {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .smart-msg {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: var(--grey-light);
+    line-height: 1.5;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .smart-msg-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  /* services */
+  .services-section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  .services-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .service-card {
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .service-card:hover { border-color: rgba(245,166,35,0.3); }
+
+  .service-icon { font-size: 24px; margin-bottom: 10px; }
+
+  .service-name {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .service-desc { font-size: 13px; color: var(--grey); line-height: 1.5; }
+
+  /* new sim button */
+  .btn-new-sim {
+    display: block;
+    margin: 0 auto 40px;
+    padding: 13px 32px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: var(--grey-light);
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-new-sim:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* footer */
+  footer {
+    text-align: center;
+    padding: 32px 24px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 13px;
+    color: var(--grey);
+  }
+
+  footer span { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-sun"></div>
+  <div class="hero-rays"></div>
+  <div class="logo">☀ SimulaSolar</div>
+  <h1>Calcule a sua <span>energia solar</span><br>em minutos</h1>
+  <p>Descubra quantos painéis precisa, quanto vai poupar e em quanto tempo recupera o investimento.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><strong>5–7 anos</strong><span>Retorno médio</span></div>
+    <div class="hero-stat"><strong>25 anos</strong><span>Vida útil dos painéis</span></div>
+    <div class="hero-stat"><strong>90%</strong><span>Cobertura possível</span></div>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<div id="simulator">
+  <div class="app-container">
+
+    <!-- FORM -->
+    <div class="form-card">
+      <div class="steps-nav">
+        <div class="step-tab active" onclick="goToStep(1)">
+          <span class="step-num">1</span>Dados
+        </div>
+        <div class="step-tab" onclick="goToStep(2)">
+          <span class="step-num">2</span>Consumo
+        </div>
+        <div class="step-tab" onclick="goToStep(3)">
+          <span class="step-num">3</span>Imóvel
+        </div>
+        <div class="step-tab" onclick="goToStep(4)">
+          <span class="step-num">4</span>Futuro
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div class="step-content active" id="step-1">
+        <div class="step-title">Os seus dados</div>
+        <div class="step-desc">Informação básica para personalizar a sua simulação.</div>
+
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" id="nome" placeholder="Ex: João Silva" oninput="updateSummary()">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email <span class="optional">(opcional)</span></label>
+            <input type="email" id="email" placeholder="joao@email.com">
+          </div>
+          <div class="form-group">
+            <label>Telefone <span class="optional">(opcional)</span></label>
+            <input type="tel" id="telefone" placeholder="+351 9XX XXX XXX">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Localização</label>
+          <select id="cidade" onchange="updateSummary()">
+            <option value="">Selecione a sua região</option>
+            <option value="Lisboa">Lisboa</option>
+            <option value="Porto">Porto</option>
+            <option value="Setúbal">Setúbal</option>
+            <option value="Faro">Faro (Algarve)</option>
+            <option value="Évora">Évora (Alentejo)</option>
+            <option value="Coimbra">Coimbra</option>
+            <option value="Braga">Braga</option>
+            <option value="Aveiro">Aveiro</option>
+            <option value="Santarém">Santarém</option>
+            <option value="Castelo Branco">Castelo Branco</option>
+            <option value="Leiria">Leiria</option>
+            <option value="Viseu">Viseu</option>
+            <option value="Madeira">Madeira</option>
+            <option value="Açores">Açores</option>
+          </select>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn-next" onclick="nextStep(1)">Seguinte →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step-content" id="step-2">
+        <div class="step-title">Consumo energético</div>
+        <div class="step-desc">Pode introduzir o consumo em kWh ou o valor da fatura.</div>
+
+        <div class="billing-toggle">
+          <div class="billing-btn active" id="btn-kwh" onclick="setBillingMode('kwh')">Consumo em kWh</div>
+          <div class="billing-btn" id="btn-eur" onclick="setBillingMode('eur')">Valor da fatura</div>
+        </div>
+
+        <div class="billing-input active" id="input-kwh">
+          <div class="form-group">
+            <label>Consumo mensal médio (kWh)</label>
+            <input type="number" id="consumo-kwh" placeholder="Ex: 300" min="0" oninput="updateSummary()">
+          </div>
+        </div>
+
+        <div class="billing-input" id="input-eur">
+          <div class="form-group">
+            <label>Valor médio da fatura (€)</label>
+            <input type="number" id="consumo-eur" placeholder="Ex: 75" min="0" oninput="updateSummary()">
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn-back" onclick="prevStep(2)">← Anterior</button>
+          <button class="btn-next" onclick="nextStep(2)">Seguinte →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step-content" id="step-3">
+        <div class="step-title">Características do imóvel</div>
+        <div class="step-desc">Detalhes sobre o telhado e estrutura da habitação.</div>
+
+        <div class="form-group">
+          <label>Tipo de imóvel</label>
+          <div class="toggle-group">
+            <div class="toggle-option" onclick="selectToggle(this,'tipo-imovel','Casa')">🏠 Casa</div>
+            <div class="toggle-option" onclick="selectToggle(this,'tipo-imovel','Apartamento')">🏢 Apartamento</div>
+            <div class="toggle-option" onclick="selectToggle(this,'tipo-imovel','Comércio')">🏪 Comércio</div>
+            <div class="toggle-option" onclick="selectToggle(this,'tipo-imovel','Outro')">⚙️ Outro</div>
+          </div>
+          <input type="hidden" id="tipo-imovel">
+        </div>
+
+        <div class="form-group">
+          <label>Área disponível no telhado (m²) <span class="optional">(aproximada)</span></label>
+          <input type="number" id="area-telhado" placeholder="Ex: 30" min="0" oninput="updateSummary()">
+        </div>
+
+        <div class="form-group">
+          <label>Tipo de telhado</label>
+          <select id="tipo-telhado" onchange="updateSummary()">
+            <option value="">Selecione o tipo de telhado</option>
+            <option value="inclinado">Telhado inclinado (telha)</option>
+            <option value="plano">Telhado plano</option>
+            <option value="pergola">Pérgola / Garagem</option>
+            <option value="solo">Instalação no solo</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Existência de sombras</label>
+          <div class="toggle-group">
+            <div class="toggle-option" onclick="selectToggle(this,'sombras','Não')">☀️ Sem sombras</div>
+            <div class="toggle-option" onclick="selectToggle(this,'sombras','Parcial')">🌤 Sombra parcial</div>
+            <div class="toggle-option" onclick="selectToggle(this,'sombras','Sim')">🌳 Com sombras</div>
+          </div>
+          <input type="hidden" id="sombras">
+        </div>
+
+        <div class="step-nav">
+          <button class="btn-back" onclick="prevStep(3)">← Anterior</button>
+          <button class="btn-next" onclick="nextStep(3)">Seguinte →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step-content" id="step-4">
+        <div class="step-title">Consumo futuro e condições</div>
+        <div class="step-desc">Ajuda a dimensionar o sistema para as suas necessidades.</div>
+
+        <div class="form-group">
+          <label>Mobilidade elétrica</label>
+          <div class="check-group">
+            <div class="check-item" onclick="toggleCheck(this,'carro-eletrico')">
+              <div class="check-icon">✓</div>
+              🚗 Já possuo carro elétrico
+            </div>
+            <div class="check-item" onclick="toggleCheck(this,'pretende-carro')">
+              <div class="check-icon">✓</div>
+              🔋 Pretendo comprar carro elétrico
+            </div>
+          </div>
+          <input type="hidden" id="carro-eletrico" value="false">
+          <input type="hidden" id="pretende-carro" value="false">
+        </div>
+
+        <div class="form-group">
+          <label>Equipamentos de alto consumo</label>
+          <div class="check-group">
+            <div class="check-item" onclick="toggleCheck(this,'ar-condicionado')">
+              <div class="check-icon">✓</div>
+              ❄️ Ar condicionado
+            </div>
+            <div class="check-item" onclick="toggleCheck(this,'piscina')">
+              <div class="check-icon">✓</div>
+              🏊 Piscina
+            </div>
+          </div>
+          <input type="hidden" id="ar-condicionado" value="false">
+          <input type="hidden" id="piscina" value="false">
+        </div>
+
+        <div class="form-group">
+          <label>Condições climatéricas adversas na sua zona</label>
+          <div class="check-group">
+            <div class="check-item" onclick="toggleCheck(this,'ventos')">
+              <div class="check-icon">✓</div>
+              💨 Ventos fortes
+            </div>
+            <div class="check-item" onclick="toggleCheck(this,'tempestades')">
+              <div class="check-icon">✓</div>
+              ⛈️ Tempestades frequentes
+            </div>
+            <div class="check-item" onclick="toggleCheck(this,'granizo')">
+              <div class="check-icon">✓</div>
+              🌨️ Granizo
+            </div>
+          </div>
+          <input type="hidden" id="ventos" value="false">
+          <input type="hidden" id="tempestades" value="false">
+          <input type="hidden" id="granizo" value="false">
+        </div>
+
+        <button class="btn-simulate" onclick="runSimulation()">☀ Calcular a minha solução solar</button>
+      </div>
+    </div>
+
+    <!-- SUMMARY PANEL -->
+    <div class="summary-panel">
+      <div class="summary-card">
+        <div class="summary-header">
+          <div class="sun-icon">☀️</div>
+          <div>
+            <h3>Resumo em tempo real</h3>
+            <p>Atualiza conforme preenche</p>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-bg"></div>
+          <div class="gauge-fill" id="gauge-fill"></div>
+          <div class="gauge-value" id="gauge-value">—</div>
+        </div>
+        <div class="gauge-label">COBERTURA ESTIMADA</div>
+
+        <div class="metric-row">
+          <span class="metric-label">Consumo mensal</span>
+          <span class="metric-value highlight" id="sum-consumo">— kWh</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Potência necessária</span>
+          <span class="metric-value" id="sum-potencia">— kWp</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Nº de painéis</span>
+          <span class="metric-value" id="sum-paineis">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Área necessária</span>
+          <span class="metric-value" id="sum-area">— m²</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Poupança mensal</span>
+          <span class="metric-value green" id="sum-poupanca">— €</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Retorno estimado</span>
+          <span class="metric-value" id="sum-retorno">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="results-header">
+    <h2>As suas soluções solares ☀️</h2>
+    <p id="results-intro">Recomendações personalizadas com base nos seus dados</p>
+  </div>
+
+  <div class="solutions-grid" id="solutions-grid"></div>
+
+  <div class="smart-messages" id="smart-messages"></div>
+
+  <div class="services-section">
+    <div class="services-title">Serviços complementares</div>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="service-icon">🔧</div>
+        <div class="service-name">Instalação</div>
+        <div class="service-desc">Instalação profissional, configuração completa do sistema e testes de funcionamento.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🧹</div>
+        <div class="service-name">Limpeza</div>
+        <div class="service-desc">Limpeza periódica dos painéis para manter a eficiência máxima ao longo do tempo.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🔍</div>
+        <div class="service-name">Manutenção</div>
+        <div class="service-desc">Inspeções preventivas, substituição de componentes e reparações programadas.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🛡️</div>
+        <div class="service-name">Reparação</div>
+        <div class="service-desc">Cobertura para danos causados por granizo, ventos fortes ou tempestades.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🔋</div>
+        <div class="service-name">Baterias</div>
+        <div class="service-desc">Instalação de baterias para armazenamento de energia e independência energética.</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-new-sim" onclick="newSimulation()">↩ Nova simulação</button>
+</div>
+
+<footer>
+  Desenvolvido com ☀️ pela <span>SimulaSolar</span> — Painéis JA Solar 460 W · Tecnologia Monocristalino · 20,7% eficiência
+</footer>
+
+<script>
+  // State
+  let currentStep = 1;
+  let billingMode = 'kwh';
+  const PRECO_KWH = 0.25;
+  const PAINEL_W = 460;
+  const PAINEL_AREA = 2.22;
+
+  // Step navigation
+  function goToStep(n) {
+    if (n > currentStep) return;
+    showStep(n);
+  }
+
+  function nextStep(current) {
+    showStep(current + 1);
+  }
+
+  function prevStep(current) {
+    showStep(current - 1);
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.step-tab').forEach((el, i) => {
+      el.classList.remove('active');
+      if (i + 1 < n) el.classList.add('done');
+      else el.classList.remove('done');
+    });
+    document.getElementById('step-' + n).classList.add('active');
+    document.querySelectorAll('.step-tab')[n - 1].classList.add('active');
+    currentStep = n;
+  }
+
+  // Billing mode
+  function setBillingMode(mode) {
+    billingMode = mode;
+    document.getElementById('btn-kwh').classList.toggle('active', mode === 'kwh');
+    document.getElementById('btn-eur').classList.toggle('active', mode === 'eur');
+    document.getElementById('input-kwh').classList.toggle('active', mode === 'kwh');
+    document.getElementById('input-eur').classList.toggle('active', mode === 'eur');
+    updateSummary();
+  }
+
+  // Toggle select
+  function selectToggle(el, hiddenId, value) {
+    el.closest('.toggle-group').querySelectorAll('.toggle-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById(hiddenId).value = value;
+    updateSummary();
+  }
+
+  // Checkbox
+  function toggleCheck(el, hiddenId) {
+    el.classList.toggle('checked');
+    document.getElementById(hiddenId).value = el.classList.contains('checked') ? 'true' : 'false';
+  }
+
+  // Get monthly consumption in kWh
+  function getConsumo() {
+    if (billingMode === 'kwh') {
+      return parseFloat(document.getElementById('consumo-kwh').value) || 0;
+    } else {
+      const eur = parseFloat(document.getElementById('consumo-eur').value) || 0;
+      return eur / PRECO_KWH;
+    }
+  }
+
+  // Get monthly bill in euros
+  function getFatura() {
+    if (billingMode === 'kwh') {
+      const kwh = parseFloat(document.getElementById('consumo-kwh').value) || 0;
+      return kwh * PRECO_KWH;
+    } else {
+      return parseFloat(document.getElementById('consumo-eur').value) || 0;
+    }
+  }
+
+  // Core calculations
+  function calcular(consumoKwh, cobertura) {
+    const potencia = (consumoKwh / 120) * (cobertura / 100);
+    const nPaineis = Math.ceil(potencia / (PAINEL_W / 1000));
+    const area = nPaineis * PAINEL_AREA;
+    const fatura = getFatura() || consumoKwh * PRECO_KWH;
+    const poupanca = fatura * (cobertura / 100);
+    const custo = nPaineis * 680 + 800;
+    const retornoMeses = custo / poupanca;
+    return { potencia: potencia.toFixed(2), nPaineis, area: area.toFixed(1), poupanca: poupanca.toFixed(2), custo: custo.toFixed(0), retornoMeses: Math.round(retornoMeses) };
+  }
+
+  // Live summary
+  function updateSummary() {
+    const consumo = getConsumo();
+    if (!consumo) {
+      document.getElementById('sum-consumo').textContent = '— kWh';
+      document.getElementById('sum-potencia').textContent = '— kWp';
+      document.getElementById('sum-paineis').textContent = '—';
+      document.getElementById('sum-area').textContent = '— m²';
+      document.getElementById('sum-poupanca').textContent = '— €';
+      document.getElementById('sum-retorno').textContent = '—';
+      setGauge(0);
+      return;
+    }
+
+    const r = calcular(consumo, 90);
+    document.getElementById('sum-consumo').textContent = consumo.toFixed(0) + ' kWh';
+    document.getElementById('sum-potencia').textContent = r.potencia + ' kWp';
+    document.getElementById('sum-paineis').textContent = r.nPaineis + ' painéis';
+    document.getElementById('sum-area').textContent = r.area + ' m²';
+    document.getElementById('sum-poupanca').textContent = r.poupanca + ' €';
+    const anos = Math.floor(r.retornoMeses / 12);
+    const meses = r.retornoMeses % 12;
+    document.getElementById('sum-retorno').textContent = anos + 'a ' + (meses > 0 ? meses + 'm' : '');
+    setGauge(90);
+  }
+
+  function setGauge(pct) {
+    const fill = document.getElementById('gauge-fill');
+    const val = document.getElementById('gauge-value');
+    // semicircle: 0% = -90deg, 100% = 90deg → range 180deg
+    const deg = -90 + (pct / 100) * 180;
+    fill.style.transform = `rotate(${deg}deg)`;
+    val.textContent = pct ? pct + '%' : '—';
+    fill.style.borderColor = pct > 80 ? '#10B981' : pct > 50 ? '#F5A623' : '#EF4444';
+  }
+
+  // Run simulation
+  function runSimulation() {
+    const consumo = getConsumo();
+    if (!consumo) { alert('Por favor, introduza o seu consumo energético no passo 2.'); return; }
+
+    const nome = document.getElementById('nome').value || 'utilizador';
+    const carroEletrico = document.getElementById('carro-eletrico').value === 'true';
+    const pretendeEletrico = document.getElementById('pretende-carro').value === 'true';
+    const areaTelhado = parseFloat(document.getElementById('area-telhado').value) || 999;
+    const sombras = document.getElementById('sombras').value;
+
+    const opt1 = calcular(consumo, 70);
+    const opt2 = calcular(consumo, 95);
+    const opt3 = calcular(consumo, 120 + (carroEletrico || pretendeEletrico ? 25 : 0));
+
+    const fatura = getFatura();
+
+    document.getElementById('results-intro').textContent =
+      `Olá${nome ? ', ' + nome.split(' ')[0] : ''}! Com base no seu consumo de ${consumo.toFixed(0)} kWh/mês, aqui estão as suas opções.`;
+
+    const grid = document.getElementById('solutions-grid');
+    grid.innerHTML = '';
+
+    const solutions = [
+      { icon: '💡', type: 'Opção 1', name: 'Económica', data: opt1, cobertura: 70, cor: '' },
+      { icon: '⭐', type: 'Opção 2', name: 'Recomendada', data: opt2, cobertura: 95, cor: 'recommended' },
+      { icon: '🚀', type: 'Opção 3', name: 'Premium', data: opt3, cobertura: 120, cor: '' },
+    ];
+
+    solutions.forEach(s => {
+      const anos = Math.floor(s.data.retornoMeses / 12);
+      const mes = s.data.retornoMeses % 12;
+      const retStr = anos + (mes ? ' anos e ' + mes + ' meses' : ' anos');
+      grid.innerHTML += `
+        <div class="solution-card ${s.cor}">
+          ${s.cor === 'recommended' ? '<div class="rec-badge">Recomendado</div>' : ''}
+          <div class="solution-icon">${s.icon}</div>
+          <div class="solution-type">${s.type}</div>
+          <div class="solution-name">${s.name}</div>
+          <div class="solution-stat"><span>Cobertura</span><span class="solution-stat-val">${s.cobertura}%</span></div>
+          <div class="solution-stat"><span>Painéis JA Solar</span><span class="solution-stat-val">${s.data.nPaineis} un.</span></div>
+          <div class="solution-stat"><span>Potência</span><span class="solution-stat-val">${s.data.potencia} kWp</span></div>
+          <div class="solution-stat"><span>Área necessária</span><span class="solution-stat-val">${s.data.area} m²</span></div>
+          <div class="solution-stat"><span>Custo estimado</span><span class="solution-stat-val">${Number(s.data.custo).toLocaleString('pt-PT')} €</span></div>
+          <div class="solution-stat"><span>Poupança mensal</span><span class="solution-stat-val green">${s.data.poupanca} €</span></div>
+          <div class="solution-stat"><span>Retorno</span><span class="solution-stat-val">≈ ${retStr}</span></div>
+        </div>`;
+    });
+
+    // Smart messages
+    const msgs = [];
+    msgs.push({ icon: '💰', text: `Com o seu consumo atual de ${consumo.toFixed(0)} kWh/mês, a instalação solar poderá reduzir a sua fatura elétrica em até ${opt2.poupanca} €/mês.` });
+    if (carroEletrico) msgs.push({ icon: '🚗', text: 'Como já possui carro elétrico, recomendamos a opção Premium para cobrir também as cargas do veículo.' });
+    if (pretendeEletrico) msgs.push({ icon: '🔋', text: 'Está a planear adquirir um carro elétrico? A opção Premium já tem capacidade adicional preparada para isso.' });
+    if (areaTelhado >= opt2.area) msgs.push({ icon: '📐', text: `O seu telhado (${areaTelhado} m²) tem espaço suficiente para a solução recomendada (${opt2.area} m²) e ainda margem para expansão futura.` });
+    if (sombras === 'Sim') msgs.push({ icon: '⚠️', text: 'A existência de sombras pode reduzir a eficiência até 15%. Recomendamos micro-inversores para minimizar o impacto.' });
+    const anosRetorno = Math.floor(opt2.retornoMeses / 12);
+    msgs.push({ icon: '📈', text: `O investimento poderá ser recuperado em aproximadamente ${anosRetorno} anos, gerando poupanças durante mais de 20 anos após o retorno.` });
+
+    const msgsEl = document.getElementById('smart-messages');
+    msgsEl.innerHTML = msgs.map(m => `<div class="smart-msg"><span class="smart-msg-icon">${m.icon}</span><span>${m.text}</span></div>`).join('');
+
+    // Show results
+    document.getElementById('simulator').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function newSimulation() {
+    document.getElementById('simulator').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    showStep(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
